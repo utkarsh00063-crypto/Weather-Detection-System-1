@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Weather Detecting Management System</title>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background-size: cover;
+            background-position: center;
+            transition: 1s;
+        }
+
+        .clear {
+            background: #ffe082;
+        }
+
+        .clouds {
+            background: #b0bec5;
+        }
+
+        .rain {
+            background: #81d4fa;
+        }
+
+        .snow {
+            background: #e1f5fe;
+        }
+
+        .default {
+            background: #e3f2fd;
+        }
+
+        .container {
+            background: white;
+            width: 95%;
+            max-width: 650px;
+            margin: 20px auto;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+        }
+
+        select,
+        button {
+            padding: 8px;
+            margin: 5px;
+            width: 90%;
+        }
+
+        .forecast {
+            background: #f1f8e9;
+            margin: 8px;
+            padding: 8px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body class="default">
+
+    <div class="container">
+        <h2>Weather Detecting Management System</h2>
+        <p id="dateTime"></p>
+
+        <h3>📍 Current Location Weather</h3>
+        <button onclick="getCurrentWeather()">Get Current Weather</button>
+        <p id="location"></p>
+
+        <hr>
+
+        <h3>🌍 Uttar Pradesh – All Districts</h3>
+        <select id="district"></select>
+        <button onclick="getDistrictWeather()">Get District Weather</button>
+
+        <h3>🌤️ Weather Details</h3>
+        <p id="temp"></p>
+        <p id="condition"></p>
+        <p id="humidity"></p>
+        <p id="wind"></p>
+
+        <h3>🔮 5-Day Weather Forecast</h3>
+        <div id="forecast"></div>
+    </div>
+
+    <script>
+        const apiKey = "PUT_YOUR_API_KEY_HERE";
+
+        /* DATE & TIME */
+        setInterval(() => {
+            let d = new Date();
+            dateTime.innerText = d.toDateString() + " | " + d.toLocaleTimeString();
+        }, 1000);
+
+        /* ALL DISTRICTS OF UTTAR PRADESH (COMPLETE) */
+        const upDistricts = [
+            "Agra", "Aligarh", "Ambedkar Nagar", "Amethi", "Amroha", "Auraiya", "Ayodhya",
+            "Azamgarh", "Baghpat", "Bahraich", "Ballia", "Balrampur", "Banda", "Barabanki",
+            "Bareilly", "Basti", "Bhadohi", "Bijnor", "Budaun", "Bulandshahr", "Chandauli",
+            "Chitrakoot", "Deoria", "Etah", "Etawah", "Farrukhabad", "Fatehpur", "Firozabad",
+            "Gautam Buddha Nagar", "Ghaziabad", "Ghazipur", "Gonda", "Gorakhpur", "Hamirpur",
+            "Hapur", "Hardoi", "Hathras", "Jalaun", "Jaunpur", "Jhansi", "Kannauj", "Kanpur Dehat",
+            "Kanpur Nagar", "Kasganj", "Kaushambi", "Kheri", "Kushinagar", "Lalitpur", "Lucknow",
+            "Maharajganj", "Mahoba", "Mainpuri", "Mathura", "Mau", "Meerut", "Mirzapur",
+            "Moradabad", "Muzaffarnagar", "Pilibhit", "Pratapgarh", "Prayagraj", "Raebareli",
+            "Rampur", "Saharanpur", "Sambhal", "Sant Kabir Nagar", "Shahjahanpur", "Shamli",
+            "Shravasti", "Siddharthnagar", "Sitapur", "Sonbhadra", "Sultanpur", "Unnao", "Varanasi"
+        ];
+
+        /* LOAD DISTRICTS */
+        window.onload = () => {
+            district.innerHTML = "<option>Select District</option>";
+            upDistricts.forEach(d => {
+                district.innerHTML += `<option>${d}</option>`;
+            });
+        };
+
+        /* CURRENT LOCATION WEATHER */
+        function getCurrentWeather() {
+            navigator.geolocation.getCurrentPosition(pos => {
+                let lat = pos.coords.latitude;
+                let lon = pos.coords.longitude;
+
+                fetch(`https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`)
+                    .then(r => r.json())
+                    .then(data => {
+                        location.innerText = data.name + ", Uttar Pradesh, India";
+                        showWeather(data);
+                        getForecast(lat, lon);
+                    });
+            });
+        }
+
+        /* DISTRICT WEATHER */
+        function getDistrictWeather() {
+            let place = district.value + ", Uttar Pradesh, India";
+            fetch(`https://api.openweathermap.org/data/2.5/weather?q=${place}&units=metric&appid=${apiKey}`)
+                .then(r => r.json())
+                .then(data => {
+                    showWeather(data);
+                    getForecastByCity(place);
+                });
+        }
+
+        /* SHOW WEATHER + BACKGROUND */
+        function showWeather(data) {
+            temp.innerText = "Temperature: " + data.main.temp + " °C";
+            condition.innerText = "Weather: " + data.weather[0].main;
+            humidity.innerText = "Humidity: " + data.main.humidity + "%";
+            wind.innerText = "Wind Speed: " + data.wind.speed + " m/s";
+
+            let w = data.weather[0].main.toLowerCase();
+            document.body.className =
+                w.includes("snow") ? "snow" :
+                    w.includes("cloud") ? "clouds" :
+                        w.includes("rain") ? "rain" :
+                            w.includes("clear") ? "clear" : "default";
+        }
+
+        /* FORECAST (BY COORDINATES) */
+        function getForecast(lat, lon) {
+            fetch(`https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&units=metric&appid=${apiKey}`)
+                .then(r => r.json())
+                .then(data => renderForecast(data));
+        }
+
+        /* FORECAST (BY CITY) */
+        function getForecastByCity(city) {
+            fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${city}&units=metric&appid=${apiKey}`)
+                .then(r => r.json())
+                .then(data => renderForecast(data));
+        }
+
+        /* RENDER FORECAST */
+        function renderForecast(data) {
+            forecast.innerHTML = "";
+            for (let i = 0; i < data.list.length; i += 8) {
+                forecast.innerHTML += `
+<div class="forecast">
+<b>${data.list[i].dt_txt}</b><br>
+Temp: ${data.list[i].main.temp} °C<br>
+${data.list[i].weather[0].main}
+</div>`;
+            }
+        }
+    </script>
+
+</body>
+
+</html>
